@@ -6,14 +6,15 @@ class CoreBlocks
 {
     private const FRONTEND_VIEW_BLOCKS = [
         'core/accordion',
+        'core/cover',
         'core/file',
-        'core/form',
         'core/image',
         'core/navigation',
         'core/playlist',
         'core/query',
         'core/search',
         'core/tabs',
+        'core/video',
     ];
 
     private const RUNTIME_FALLBACK_BLOCKS = [
@@ -72,6 +73,7 @@ class CoreBlocks
         'core/site-tagline',
         'core/site-title',
         'core/social-link',
+        'core/table-of-contents',
         'core/tag-cloud',
         'core/template-part',
         'core/term-count',

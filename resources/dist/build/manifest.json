@@ -1,19 +1,35 @@
 {
+  "_main-thread-5s6zm5H0.js": {
+    "file": "assets/main-thread-5s6zm5H0.js",
+    "name": "main-thread"
+  },
   "_preload-helper-D6lyH8Qx.js": {
     "file": "assets/preload-helper-D6lyH8Qx.js",
     "name": "preload-helper"
   },
   "node_modules/@wordpress/latex-to-mathml/build-module/index.mjs": {
-    "file": "assets/index-Ct2z7L49.js",
+    "file": "assets/index-BYEHzhqn.js",
     "name": "index",
     "src": "node_modules/@wordpress/latex-to-mathml/build-module/index.mjs",
     "isDynamicEntry": true
   },
+  "node_modules/@wordpress/video-conversion/build-module/video-conversion-worker.mjs": {
+    "file": "assets/video-conversion-worker-Qc8rjsbE.js",
+    "name": "video-conversion-worker",
+    "src": "node_modules/@wordpress/video-conversion/build-module/video-conversion-worker.mjs",
+    "isDynamicEntry": true,
+    "imports": [
+      "_main-thread-5s6zm5H0.js"
+    ]
+  },
   "node_modules/@wordpress/vips/build-module/vips-worker.mjs": {
-    "file": "assets/vips-worker-DyXa2jGk.js",
+    "file": "assets/vips-worker-BDiG1gpO.js",
     "name": "vips-worker",
     "src": "node_modules/@wordpress/vips/build-module/vips-worker.mjs",
-    "isDynamicEntry": true
+    "isDynamicEntry": true,
+    "imports": [
+      "_main-thread-5s6zm5H0.js"
+    ]
   },
   "node_modules/dashicons/fonts/dashicons.eot": {
     "file": "assets/dashicons-DDlWl2tg.eot",
@@ -33,7 +49,7 @@
     ]
   },
   "resources/css/frontend.css": {
-    "file": "assets/frontend-DWVLFzd_.css",
+    "file": "assets/frontend-aWXdKAnS.css",
     "src": "resources/css/frontend.css",
     "isEntry": true,
     "name": "frontend",
@@ -42,7 +58,7 @@
     ]
   },
   "resources/js/addon.js": {
-    "file": "assets/addon-DilNCmVK.js",
+    "file": "assets/addon-BdOvEhRy.js",
     "name": "addon",
     "src": "resources/js/addon.js",
     "isEntry": true,
@@ -54,7 +70,7 @@
     ]
   },
   "resources/js/editor-window.js": {
-    "file": "assets/editor-window-BQ9xZXXZ.js",
+    "file": "assets/editor-window-pqX85usy.js",
     "name": "editor-window",
     "src": "resources/js/editor-window.js",
     "isEntry": true,
@@ -70,7 +86,7 @@
     "isEntry": true
   },
   "resources/js/gutenberg/mount.jsx": {
-    "file": "assets/mount-3260CgDL.js",
+    "file": "assets/mount-m57_Utae.js",
     "name": "mount",
     "src": "resources/js/gutenberg/mount.jsx",
     "isDynamicEntry": true,
@@ -79,11 +95,12 @@
     ],
     "dynamicImports": [
       "node_modules/@wordpress/vips/build-module/vips-worker.mjs",
+      "node_modules/@wordpress/video-conversion/build-module/video-conversion-worker.mjs",
       "node_modules/@wordpress/latex-to-mathml/build-module/index.mjs",
       "node_modules/@wordpress/latex-to-mathml/build-module/index.mjs"
     ],
     "css": [
-      "assets/mount-DzRkovDF.css"
+      "assets/mount-DJ4Vm0fR.css"
     ],
     "assets": [
       "assets/dashicons-DDlWl2tg.eot",

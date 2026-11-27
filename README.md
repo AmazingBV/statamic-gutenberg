@@ -945,8 +945,8 @@ content and known block sources.
 
 ## Development Commands
 
-Contributors can clone the public repository and install its PHP and JavaScript
-dependencies:
+Contributors need Node.js 22.13 or later to build the bundled WordPress packages.
+Clone the public repository and install its PHP and JavaScript dependencies:
 
 ```bash
 git clone https://github.com/AmazingBV/statamic-gutenberg.git

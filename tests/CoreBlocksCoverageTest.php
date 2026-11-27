@@ -7,10 +7,19 @@ use Amazingbv\StatamicGutenberg\Blocks\CoreBlocks;
 
 class CoreBlocksCoverageTest extends TestCase
 {
+    // Keep rendering saved markup from blocks absent from the current npm build.
+    private const LEGACY_CORE_BLOCKS = [
+        'core/form',
+        'core/form-input',
+        'core/form-submission-notification',
+        'core/form-submit-button',
+        'core/tab',
+    ];
+
     public function test_core_block_list_matches_installed_block_library_metadata(): void
     {
         $this->assertSame(
-            $this->installedCoreBlockNames(),
+            $this->sorted([...$this->installedCoreBlockNames(), ...self::LEGACY_CORE_BLOCKS]),
             $this->sorted(CoreBlocks::names())
         );
     }
