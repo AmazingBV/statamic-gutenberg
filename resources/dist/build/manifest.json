@@ -40,7 +40,7 @@
     "src": "node_modules/dashicons/fonts/dashicons.ttf"
   },
   "resources/css/addon.css": {
-    "file": "assets/addon-DN3UwLl9.css",
+    "file": "assets/addon-Bz06fBeM.css",
     "src": "resources/css/addon.css",
     "isEntry": true,
     "name": "addon",
@@ -49,7 +49,7 @@
     ]
   },
   "resources/css/frontend.css": {
-    "file": "assets/frontend-aWXdKAnS.css",
+    "file": "assets/frontend-CZDAuQnc.css",
     "src": "resources/css/frontend.css",
     "isEntry": true,
     "name": "frontend",
@@ -58,7 +58,7 @@
     ]
   },
   "resources/js/addon.js": {
-    "file": "assets/addon-BdOvEhRy.js",
+    "file": "assets/addon-K5rAYgS4.js",
     "name": "addon",
     "src": "resources/js/addon.js",
     "isEntry": true,
@@ -70,7 +70,7 @@
     ]
   },
   "resources/js/editor-window.js": {
-    "file": "assets/editor-window-pqX85usy.js",
+    "file": "assets/editor-window-BNgnY9Um.js",
     "name": "editor-window",
     "src": "resources/js/editor-window.js",
     "isEntry": true,
@@ -80,13 +80,13 @@
     ]
   },
   "resources/js/frontend.js": {
-    "file": "assets/frontend-E_ie27NL.js",
+    "file": "assets/frontend-CjNfShPy.js",
     "name": "frontend",
     "src": "resources/js/frontend.js",
     "isEntry": true
   },
   "resources/js/gutenberg/mount.jsx": {
-    "file": "assets/mount-m57_Utae.js",
+    "file": "assets/mount-AbOhdk4p.js",
     "name": "mount",
     "src": "resources/js/gutenberg/mount.jsx",
     "isDynamicEntry": true,

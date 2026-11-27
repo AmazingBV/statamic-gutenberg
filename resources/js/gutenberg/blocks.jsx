@@ -1,7 +1,9 @@
+import './gridInteractivity';
 import React from 'react';
 import { registerCoreBlocks } from '@wordpress/block-library';
+import { metadata as tableOfContentsMetadata, settings as tableOfContentsSettings } from '@wordpress/block-library/build-module/table-of-contents/index.mjs';
 import { AlignmentControl, BlockControls } from '@wordpress/block-editor';
-import { getBlockVariations, unregisterBlockVariation } from '@wordpress/blocks';
+import { getBlockVariations, registerBlockType, unregisterBlockVariation } from '@wordpress/blocks';
 import { addFilter } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 import { alignCenter, alignJustify, alignLeft, alignRight } from '@wordpress/icons';
@@ -13,6 +15,7 @@ import {
     textAlignClassName,
 } from './blockSupport';
 import { unregisterUnsupportedEmbedVariations } from './embedProviders';
+import { TableOfContentsEdit } from './TableOfContentsEdit.jsx';
 
 let registered = false;
 let filtersRegistered = false;
@@ -53,6 +56,10 @@ export function registerGutenbergBlocks() {
     }
 
     registerCoreBlocks();
+    registerBlockType(tableOfContentsMetadata, {
+        ...tableOfContentsSettings,
+        edit: TableOfContentsEdit,
+    });
     unregisterUnsupportedEmbedVariations({ getBlockVariations, unregisterBlockVariation });
     registered = true;
 }
@@ -70,20 +77,6 @@ function cssJustification(value = 'left') {
     }
 }
 
-function safeLayoutSize(value) {
-    if (typeof value !== 'string' && typeof value !== 'number') {
-        return '';
-    }
-
-    const size = String(value).trim();
-
-    if (! size || /(?:url|expression|javascript|;|{|}|<|>)/i.test(size)) {
-        return '';
-    }
-
-    return /^[a-z0-9_.,%()+\-*\/\s]+$/i.test(size) ? size : '';
-}
-
 export function withStatamicLayoutWrapperStyles(BlockListBlock) {
     return function StatamicLayoutBlockListBlock(props) {
         const layout = props.attributes?.layout || {};
@@ -98,25 +91,6 @@ export function withStatamicLayoutWrapperStyles(BlockListBlock) {
             style.gap = style.gap || 'var(--wp--style--block-gap)';
             style.flexDirection = layout.orientation === 'vertical' ? 'column' : 'row';
             style.flexWrap = layout.flexWrap === 'nowrap' ? 'nowrap' : 'wrap';
-            hasStyleChange = true;
-        }
-
-        if (props.name === 'core/group' && layout.type === 'grid') {
-            const columnCount = Number.parseInt(layout.columnCount, 10);
-            const minimumColumnWidth = safeLayoutSize(layout.minimumColumnWidth);
-
-            style.display = 'grid';
-            style.alignItems = 'flex-start';
-            style.gap = style.gap || 'var(--wp--style--block-gap)';
-
-            if (columnCount > 0) {
-                style.gridTemplateColumns = `repeat(${Math.min(12, columnCount)}, minmax(0, 1fr))`;
-            } else if (minimumColumnWidth) {
-                style.gridTemplateColumns = `repeat(auto-fill, minmax(min(${minimumColumnWidth}, 100%), 1fr))`;
-            } else {
-                style.gridTemplateColumns = 'repeat(auto-fill, minmax(min(12rem, 100%), 1fr))';
-            }
-
             hasStyleChange = true;
         }
 

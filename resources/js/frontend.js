@@ -278,11 +278,10 @@ function initTabs(root = document) {
             return;
         }
 
-        tabs.dataset.sgbTabsReady = 'true';
         const tabList = tabs.querySelector(':scope > .wp-block-tab-list, :scope > .wp-block-tabs-list');
         const panelGroup = tabs.querySelector(':scope > .wp-block-tab-panels');
         const tabButtons = tabList
-            ? directChildren(tabList, 'wp-block-tab')
+            ? Array.from(tabList.children).filter((child) => child.matches('button[role="tab"], button.wp-block-tab'))
             : directChildren(tabs, 'wp-block-tab');
         const panels = panelGroup
             ? directChildren(panelGroup, 'wp-block-tab-panel')
@@ -293,6 +292,7 @@ function initTabs(root = document) {
             return;
         }
 
+        tabs.dataset.sgbTabsReady = 'true';
         tabList?.setAttribute('role', 'tablist');
 
         const activeFromMarkup = Number.parseInt(tabs.dataset.sgbActiveTabIndex || '0', 10);
@@ -362,7 +362,12 @@ function initTabs(root = document) {
                 }
             });
             button.addEventListener('keydown', (event) => {
-                if (! ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
+                const vertical = tabList?.getAttribute('aria-orientation') === 'vertical';
+                const rtl = ! vertical && getComputedStyle(tabList || tabs).direction === 'rtl';
+                const previousKey = vertical ? 'ArrowUp' : (rtl ? 'ArrowRight' : 'ArrowLeft');
+                const nextKey = vertical ? 'ArrowDown' : (rtl ? 'ArrowLeft' : 'ArrowRight');
+
+                if (! ['Home', 'End', previousKey, nextKey].includes(event.key)) {
                     return;
                 }
 
@@ -372,7 +377,7 @@ function initTabs(root = document) {
                     setActive(0, true);
                 } else if (event.key === 'End') {
                     setActive(pairCount - 1, true);
-                } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+                } else if (event.key === previousKey) {
                     setActive(activeIndex <= 0 ? pairCount - 1 : activeIndex - 1, true);
                 } else {
                     setActive(activeIndex >= pairCount - 1 ? 0 : activeIndex + 1, true);
@@ -386,7 +391,13 @@ function initTabs(root = document) {
             const nextIndex = hashPanelIndex();
 
             if (nextIndex >= 0) {
+                const wasHidden = panels[nextIndex].hidden;
                 setActive(nextIndex);
+
+                if (wasHidden) {
+                    const target = currentHashTarget(tabs);
+                    window.requestAnimationFrame(() => target?.scrollIntoView?.());
+                }
             }
         });
     });

@@ -33,7 +33,9 @@ class BlockRendererTest extends TestCase
         $this->assertContains('core/icon', $allowed);
         $this->assertNotContains('core/query', $allowed);
         $this->assertNotContains('core/form', $allowed);
-        $this->assertNotContains('core/tabs', $allowed);
+        $this->assertContains('core/table-of-contents', $allowed);
+        $this->assertContains('core/tabs', $allowed);
+        $this->assertContains('core/tab-panel', $allowed);
     }
 
     public function test_core_block_is_allowed_with_older_published_config(): void
@@ -486,6 +488,80 @@ class BlockRendererTest extends TestCase
         $this->assertStringNotContainsString('javascript:', $rendered);
         $this->assertStringNotContainsString('background-image', $rendered);
         $this->assertStringContainsString('<p>Grid</p>', $rendered);
+    }
+
+    public function test_native_grid_canvas_renders_tracks_and_positions_for_all_grid_items(): void
+    {
+        $markup = <<<'HTML'
+        <!-- wp:group {"layout":{"type":"grid","isManualPlacement":true,"columnCount":4,"rowCount":3}} -->
+        <div class="wp-block-group">
+        <!-- wp:paragraph {"style":{"layout":{"columnStart":2,"columnSpan":2,"rowStart":3,"rowSpan":1}}} -->
+        <p>Paragraph</p>
+        <!-- /wp:paragraph -->
+        <!-- wp:html {"style":{"layout":{"columnStart":1,"rowStart":2}}} -->
+        <div>Custom markup</div>
+        <!-- /wp:html -->
+        </div>
+        <!-- /wp:group -->
+        HTML;
+
+        $rendered = (string) app(BlockRenderer::class)->render($markup, $this->allCoreAllowedOptions());
+
+        $this->assertStringContainsString('grid-template-columns: repeat(4, minmax(0, 1fr))', $rendered);
+        $this->assertStringContainsString('grid-template-rows: repeat(3, minmax(1rem, 1fr))', $rendered);
+        $this->assertStringContainsString('aspect-ratio: 4 / 3', $rendered);
+        $this->assertStringContainsString('grid-column: 2 / span 2; grid-row: 3 / span 1', $rendered);
+        $this->assertStringContainsString('style="grid-column: 1; grid-row: 2">Custom markup', $rendered);
+
+        $auto = '<!-- wp:group {"layout":{"type":"grid","minimumColumnWidth":"10rem","autoFit":true}} /-->';
+        $this->assertStringContainsString('repeat(auto-fit, minmax(min(10rem, 100%), 1fr))', (string) app(BlockRenderer::class)->render($auto));
+    }
+
+    public function test_table_of_contents_uses_rendered_headings_and_generates_unique_anchors(): void
+    {
+        $markup = <<<'HTML'
+        <!-- wp:table-of-contents {"maxLevel":3,"ordered":false,"ariaLabel":"On this page"} /-->
+        <!-- wp:heading --><h2 class="wp-block-heading">Caf&#233; &amp; <em>tea</em></h2><!-- /wp:heading -->
+        <!-- wp:group --><div class="wp-block-group">
+        <!-- wp:heading {"level":3} --><h3 class="wp-block-heading" id="custom:section">Nested<br>section</h3><!-- /wp:heading -->
+        <!-- wp:heading {"level":4} --><h4 class="wp-block-heading">Below max level</h4><!-- /wp:heading -->
+        </div><!-- /wp:group -->
+        <!-- wp:heading {"level":1} --><h1 class="wp-block-heading" id="cafe-tea">Café &amp; tea</h1><!-- /wp:heading -->
+        HTML;
+
+        $rendered = (string) app(BlockRenderer::class)->render($markup);
+        $outline = substr($rendered, 0, strpos($rendered, '</nav>') + 6);
+
+        $this->assertStringContainsString('aria-label="On this page"', $outline);
+        $this->assertStringContainsString('href="#cafe-tea-2">Café &amp; tea</a><ul><li>', $outline);
+        $this->assertStringContainsString('href="#custom%3Asection">Nested section</a>', $outline);
+        $this->assertStringContainsString('href="#cafe-tea">Café &amp; tea</a>', $outline);
+        $this->assertStringNotContainsString('Below max level', $outline);
+        $this->assertStringContainsString('id="cafe-tea-2"', $rendered);
+        $this->assertStringContainsString('id="custom:section"', $rendered);
+        $this->assertStringNotContainsString('data-sgb-outline', $rendered);
+        $this->assertStringNotContainsString('<nav', (string) app(BlockRenderer::class)->render($markup, ['allowed_blocks' => ['core/table-of-contents']]));
+    }
+
+    public function test_native_tabs_render_children_when_only_parent_is_explicitly_allowed(): void
+    {
+        $markup = <<<'HTML'
+        <!-- wp:tabs {"activeTabIndex":1} -->
+        <div class="wp-block-tabs">
+        <!-- wp:tab-list --><div role="tablist" class="wp-block-tab-list"><button type="button" role="tab">One</button><button type="button" role="tab">Two</button></div><!-- /wp:tab-list -->
+        <!-- wp:tab-panels --><div class="wp-block-tab-panels">
+        <!-- wp:tab-panel {"label":"One"} --><section role="tabpanel" tabindex="0" class="wp-block-tab-panel"><!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --></section><!-- /wp:tab-panel -->
+        <!-- wp:tab-panel {"label":"Two"} --><section role="tabpanel" tabindex="0" class="wp-block-tab-panel"><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph --></section><!-- /wp:tab-panel -->
+        </div><!-- /wp:tab-panels -->
+        </div><!-- /wp:tabs -->
+        HTML;
+
+        $rendered = (string) app(BlockRenderer::class)->render($markup, ['allowed_blocks' => ['core/tabs', 'core/paragraph']]);
+
+        $this->assertStringContainsString('data-sgb-active-tab-index="1"', $rendered);
+        $this->assertStringContainsString('<button type="button" role="tab">Two</button>', $rendered);
+        $this->assertStringContainsString('role="tabpanel"', $rendered);
+        $this->assertStringContainsString('<p>Second</p>', $rendered);
     }
 
     public function test_it_removes_transient_blob_media_urls_from_persisted_markup(): void

@@ -195,6 +195,16 @@ class BlockWrapperContext
             $declarations[] = 'flex-grow: 1';
         }
 
+        return [...$declarations, ...self::gridItemDeclarations($layout)];
+    }
+
+    public static function gridItemDeclarations(mixed $layout): array
+    {
+        if (! is_array($layout)) {
+            return [];
+        }
+
+        $declarations = [];
         $columnStart = self::positiveInteger($layout['columnStart'] ?? null);
         $columnSpan = self::positiveInteger($layout['columnSpan'] ?? null);
         $rowStart = self::positiveInteger($layout['rowStart'] ?? null);
@@ -440,23 +450,13 @@ class BlockWrapperContext
         return $value;
     }
 
-    private static function positiveInteger(mixed $value): ?int
+    public static function positiveInteger(mixed $value): ?int
     {
-        if (is_int($value)) {
-            return $value > 0 ? $value : null;
-        }
-
-        if (! is_string($value) && ! is_numeric($value)) {
+        if (! is_int($value) && ! is_string($value)) {
             return null;
         }
 
-        $value = trim((string) $value);
-
-        if (! preg_match('/^[1-9]\d*$/', $value)) {
-            return null;
-        }
-
-        return (int) $value;
+        return filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 1000]]) ?: null;
     }
 
     private static function safeCssUrl(mixed $value): ?string

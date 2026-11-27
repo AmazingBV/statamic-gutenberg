@@ -368,6 +368,24 @@ only adds the attributes required for Gutenberg to persist the selected support
 values, such as `style`, `align`, `textColor`, `backgroundColor`, `fontSize`,
 `fontFamily`, and `borderColor`.
 
+### Canvas, Table Of Contents, And Tabs
+
+- **Canvas** is the `core/group` variation for manual Grid placement. Set rows
+  and columns under Layout, then select a child to move or resize it. The
+  frontend uses the saved positions and spans.
+- **Table of Contents** builds an outline from Heading blocks in the current
+  content field. Choose numbered or bulleted entries and an optional maximum
+  heading level. The frontend and Live Preview preserve explicit Heading
+  anchors and generate unique anchors for the rest in `blade` render mode.
+- **Tabs** uses Gutenberg's native tab list and panels, with clickable tabs,
+  arrow keys, Home/End, and links to headings inside panels on the frontend.
+  Project-local tab blocks can still be used alongside it.
+
+When a project or blueprint overrides `allowed_blocks`, add
+`core/table-of-contents` and `core/tabs` to enable them. The addon includes the
+required Tabs child blocks automatically. Canvas uses the existing `core/group`
+allowlist entry.
+
 ## Media And Assets
 
 The editor uses Statamic Assets, not WordPress media storage. The addon exposes

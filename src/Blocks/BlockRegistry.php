@@ -39,6 +39,10 @@ class BlockRegistry
         $allowed = $fieldAllowed ?? config('statamic-gutenberg.allowed_blocks', []);
         $allowed[] = 'core/block';
 
+        if (in_array('core/tabs', $allowed, true)) {
+            array_push($allowed, 'core/tab-list', 'core/tab-panels', 'core/tab-panel', 'core/tab');
+        }
+
         return array_values(array_unique(array_filter([
             ...$allowed,
             ...$this->customBlocks->names(),

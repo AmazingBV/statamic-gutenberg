@@ -265,16 +265,17 @@ describe('registerGutenbergBlocks', () => {
         expect(customWithoutSupports.attributes).toEqual({});
     });
 
-    it('adds editor wrapper styles for group flex and grid layouts', () => {
+    it('uses Gutenberg grid tool styles and keeps Statamic flex and alignment styles', () => {
         const source = fs.readFileSync('resources/js/gutenberg/blocks.jsx', 'utf8');
+        const gridSource = fs.readFileSync('resources/js/gutenberg/gridInteractivity.js', 'utf8');
+        const editorSource = fs.readFileSync('resources/js/gutenberg/GutenbergEditor.jsx', 'utf8');
 
         expect(source).toContain("'editor.BlockListBlock'");
         expect(source).toContain('withStatamicLayoutWrapperStyles');
-        expect(source).toContain('layout.type === \'grid\'');
-        expect(source).toContain('style.gridTemplateColumns');
-        expect(source).toContain('const minimumColumnWidth = safeLayoutSize(layout.minimumColumnWidth)');
-        expect(source).toContain('function safeLayoutSize(value)');
-        expect(source).toContain('(?:url|expression|javascript|;|{|}|<|>)');
+        expect(source.indexOf("import './gridInteractivity'")).toBeLessThan(source.indexOf("from '@wordpress/block-library'"));
+        expect(gridSource).toContain('window.__experimentalEnableGridInteractivity = true');
+        expect(editorSource).toContain('<EditorStyles scope={`:where(.${canvasScope})`} />');
+        expect(source).not.toContain('style.gridTemplateColumns');
         expect(source).toContain('layout.type === \'flex\'');
         expect(source).toContain('style.textAlign = textAlign');
         expect(source).toContain('style.justifyContent = cssJustification(layout.justifyContent || layout.contentJustification || \'left\')');

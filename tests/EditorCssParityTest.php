@@ -4,6 +4,14 @@ namespace Amazingbv\StatamicGutenberg\Tests;
 
 class EditorCssParityTest extends TestCase
 {
+    public function test_canvas_centering_applies_only_to_the_root_block_list(): void
+    {
+        $css = file_get_contents(__DIR__.'/../resources/css/addon.css');
+
+        $this->assertStringContainsString(".sgb-canvas > .block-editor-block-list__layout {\n    max-width: 820px;\n    margin: 0 auto;", $css);
+        $this->assertStringNotContainsString('.sgb-canvas .block-editor-block-list__layout {', $css);
+    }
+
     public function test_fullscreen_editor_reuses_frontend_block_layout_styles(): void
     {
         $css = file_get_contents(__DIR__.'/../resources/css/addon.css');

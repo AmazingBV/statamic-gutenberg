@@ -221,4 +221,40 @@ describe('frontend block interactions', () => {
         expect(panels[0].hidden).toBe(true);
         expect(panels[1].hidden).toBe(false);
     });
+
+    it('supports current native tab buttons, the initial tab and RTL keyboard navigation', async () => {
+        document.body.innerHTML = `
+            <div class="wp-block-tabs" id="tabs:example" data-sgb-active-tab-index="1">
+                <div class="wp-block-tab-list" role="tablist" style="direction: rtl">
+                    <button type="button" role="tab">First</button>
+                    <button type="button" role="tab">Second</button>
+                </div>
+                <div class="wp-block-tab-panels">
+                    <section class="wp-block-tab-panel" id="one:panel">First panel</section>
+                    <section class="wp-block-tab-panel">Second panel</section>
+                </div>
+            </div>
+        `;
+
+        await loadFrontend();
+
+        const [first, second] = document.querySelectorAll('button[role="tab"]');
+        const [firstPanel, secondPanel] = document.querySelectorAll('.wp-block-tab-panel');
+
+        expect(firstPanel.hidden).toBe(true);
+        expect(secondPanel.hidden).toBe(false);
+        expect(second.getAttribute('aria-selected')).toBe('true');
+        expect(first.getAttribute('aria-controls')).toBe('one:panel');
+
+        second.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+
+        expect(document.activeElement).toBe(first);
+        expect(firstPanel.hidden).toBe(false);
+        expect(secondPanel.hidden).toBe(true);
+        expect(firstPanel.getAttribute('aria-labelledby')).toBe(first.id);
+
+        second.click();
+
+        expect(secondPanel.hidden).toBe(false);
+    });
 });

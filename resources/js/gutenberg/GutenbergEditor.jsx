@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import apiFetch from '@wordpress/api-fetch';
 import {
     BlockEditorKeyboardShortcuts,
@@ -10,6 +10,7 @@ import {
     ObserveTyping,
     WritingFlow,
     __experimentalListView as ListView,
+    __unstableEditorStyles as EditorStyles,
     store as blockEditorStore,
 } from '@wordpress/block-editor';
 import { Button, DropdownMenu, MenuGroup, MenuItem, Popover, SlotFillProvider, Spinner, TextareaControl, TextControl } from '@wordpress/components';
@@ -722,6 +723,8 @@ export function GutenbergEditor({
     variant = 'field',
     layoutMode = 'entry',
 }) {
+    const canvasScope = `sgb-canvas-${useId().replace(/[^a-z0-9-]/gi, '')}`;
+
     if (typeof window !== 'undefined' && meta?.iconsUrl) {
         window.StatamicGutenbergIconsUrl = meta.iconsUrl;
     }
@@ -1896,7 +1899,8 @@ export function GutenbergEditor({
                                     <BlockTools __unstableContentRef={editorContentRef}>
                                         <WritingFlow>
                                             <ObserveTyping>
-                                                <div className="sgb-canvas" ref={editorContentRef}>
+                                                <div className={`sgb-canvas ${canvasScope}`} ref={editorContentRef}>
+                                                    <EditorStyles scope={`:where(.${canvasScope})`} />
                                                     <BlockList layout={rootBlockLayout} />
                                                 </div>
                                             </ObserveTyping>

@@ -50,6 +50,8 @@ return [
         'core/separator',
         'core/spacer',
         'core/table',
+        'core/table-of-contents',
+        'core/tabs',
         'core/verse',
         'core/video',
     ],

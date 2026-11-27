@@ -131,7 +131,7 @@ class Sanitizer
         $previous = libxml_use_internal_errors(true);
         $document = new DOMDocument('1.0', 'UTF-8');
         $document->loadHTML(
-            '<div id="__statamic_gutenberg_fragment__">'.$html.'</div>',
+            '<meta charset="utf-8"><div id="__statamic_gutenberg_fragment__">'.$html.'</div>',
             LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
         );
 

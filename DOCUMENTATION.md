@@ -430,6 +430,7 @@ The default allowlist contains the following block families.
 | Details | `core/details` |
 | Math | `core/math` |
 | Table | `core/table` |
+| Table of Contents | `core/table-of-contents` |
 | More | `core/more` |
 | Page break | `core/nextpage` |
 
@@ -453,8 +454,9 @@ The default allowlist contains the following block families.
 | Button | `core/button` |
 | Columns | `core/columns` |
 | Column | `core/column` |
-| Group, Row, Stack, and Grid | `core/group` variations |
+| Group, Row, Stack, Grid, and Canvas | `core/group` variations |
 | Accordion | `core/accordion` and its internal child blocks |
+| Tabs | `core/tabs` and its internal child blocks |
 | Separator | `core/separator` |
 | Spacer | `core/spacer` |
 | Icon | `core/icon` |
@@ -471,6 +473,26 @@ presented as a normal standalone block in the block inserter.
 
 The global or per-field `allowed_blocks` option can be used to remove blocks
 that are not appropriate for a project or content type.
+
+### Canvas, Table of Contents, and Tabs
+
+Insert **Canvas** for a Grid with manual placement. In Layout, set the number
+of rows and columns. Select a child block to move it around the grid or resize
+it across cells. Both the editor and frontend use the saved positions and spans.
+
+Insert **Table of Contents** to outline the Heading blocks in the current
+content field. Use its settings to choose a numbered or bulleted list and
+limit the deepest heading level. In `blade` render mode, Live Preview and the
+frontend link to the rendered headings. Existing Heading anchors are retained.
+Add an explicit anchor to any Heading that needs a stable URL after a rename.
+
+Insert **Tabs** to give each panel its own blocks. Visitors can switch panels
+with their mouse or keyboard. A link to a Heading inside a tab opens that
+panel. Existing project-local tabs can coexist with the native block.
+
+For an already published config or a field-specific allowlist, include
+`core/table-of-contents` and `core/tabs` to make these blocks available. Tabs
+loads its child block types automatically. Canvas is available via `core/group`.
 
 ## Block Design Controls
 

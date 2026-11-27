@@ -14,7 +14,9 @@ use Amazingbv\StatamicGutenberg\Support\WpBlock;
 use Amazingbv\StatamicGutenberg\ThemeJson;
 use DOMDocument;
 use DOMElement;
+use DOMXPath;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 use Stringable;
 use Statamic\Facades\Entry;
 use Throwable;
@@ -77,9 +79,19 @@ class BlockRenderer
 
     public function renderBlocks(array $blocks, array $options = []): string
     {
-        return collect($blocks)
+        if ($blocks === []) {
+            return '';
+        }
+
+        // Nested blocks and synced patterns must share the same rendered outline.
+        $ownsOutline = ! isset($options['_outline_marker']);
+        $options['_outline_marker'] ??= bin2hex(random_bytes(12));
+
+        $html = collect($blocks)
             ->map(fn (Block $block) => $this->renderBlock($block, $options))
             ->implode('');
+
+        return $ownsOutline ? $this->populateTablesOfContents($html, $options['_outline_marker']) : $html;
     }
 
     public function renderBlock(Block $block, array $options = []): string
@@ -117,7 +129,7 @@ class BlockRenderer
             $html = $this->renderCoreBlock($block, $inner, $options);
         }
 
-        return $this->applyElementStyles($block, $html);
+        return $this->applyElementStyles($block, $this->applyGridItemLayout($block, $html));
     }
 
     private function applyElementStyles(Block $block, string $html): string
@@ -294,6 +306,7 @@ class BlockRenderer
             'core/file' => $this->renderFile($block, $options),
             'core/details' => $this->renderDetails($block, $inner, $options),
             'core/heading' => $this->renderHeading($block, $options),
+            'core/table-of-contents' => $this->renderTableOfContents($block, $options),
             'core/icon' => $this->renderIcon($block, $options),
             'core/image' => $this->renderImage($block, $options),
             'core/math' => $this->renderMath($block, $options),
@@ -1235,13 +1248,23 @@ class BlockRenderer
                 $styles[] = 'gap: var(--wp--style--block-gap)';
                 $styles[] = 'align-items: flex-start';
 
-                $columnCount = (int) ($layout['columnCount'] ?? 0);
+                $columnCount = BlockWrapperContext::positiveInteger($layout['columnCount'] ?? null);
+                $rowCount = BlockWrapperContext::positiveInteger($layout['rowCount'] ?? null);
                 $minimumColumnWidth = $this->safeLayoutSize($layout['minimumColumnWidth'] ?? null);
+                $autoPlacement = ($layout['autoFit'] ?? false) === true ? 'auto-fit' : 'auto-fill';
 
-                if ($columnCount > 0) {
-                    $styles[] = 'grid-template-columns: repeat('.min(12, $columnCount).', minmax(0, 1fr))';
-                } elseif ($minimumColumnWidth !== null) {
-                    $styles[] = 'grid-template-columns: repeat(auto-fill, minmax(min('.$minimumColumnWidth.', 100%), 1fr))';
+                if ($columnCount && $minimumColumnWidth !== null) {
+                    $minimumTrack = 'max(min('.$minimumColumnWidth.', 100%), (100% - var(--wp--style--block-gap) * '.($columnCount - 1).') / '.$columnCount.')';
+                    $styles[] = 'grid-template-columns: repeat('.$autoPlacement.', minmax('.$minimumTrack.', 1fr))';
+                } elseif ($columnCount) {
+                    $styles[] = 'grid-template-columns: repeat('.$columnCount.', minmax(0, 1fr))';
+                } elseif ($minimumColumnWidth !== null || $autoPlacement === 'auto-fit') {
+                    $styles[] = 'grid-template-columns: repeat('.$autoPlacement.', minmax(min('.($minimumColumnWidth ?? '12rem').', 100%), 1fr))';
+                }
+
+                if ($columnCount && $rowCount) {
+                    $styles[] = 'grid-template-rows: repeat('.$rowCount.', minmax(1rem, 1fr))';
+                    $styles[] = 'aspect-ratio: '.$columnCount.' / '.$rowCount;
                 }
             }
         } elseif ($baseClass === 'wp-block-columns') {
@@ -1266,6 +1289,10 @@ class BlockRenderer
             if ($width) {
                 $styles[] = 'flex-basis: '.$width;
             }
+        } elseif ($baseClass === 'wp-block-tab-list') {
+            $classes[] = 'is-layout-flex';
+            $classes[] = 'wp-block-tab-list-is-layout-flex';
+            $styles[] = 'justify-content: '.$this->cssJustification(is_array($layout) ? (string) ($layout['justifyContent'] ?? 'left') : 'left');
         }
 
         $attributes['class'] = $this->mergeClasses($attributes['class'] ?? '', $classes);
@@ -1306,6 +1333,20 @@ class BlockRenderer
             );
 
             $this->replaceElementAttributes($element, $attributes);
+        });
+    }
+
+    private function applyGridItemLayout(Block $block, string $html): string
+    {
+        $style = $block->attribute('style', []);
+        $declarations = BlockWrapperContext::gridItemDeclarations($style['layout'] ?? null);
+
+        if ($declarations === []) {
+            return $html;
+        }
+
+        return $this->transformFirstElement($html, [], function (DOMDocument $document, DOMElement $root) use ($declarations): void {
+            $root->setAttribute('style', $this->mergeStyles($root->getAttribute('style'), implode('; ', $declarations)));
         });
     }
 
@@ -1544,6 +1585,128 @@ class BlockRenderer
         );
 
         return $this->applyStaticWrapperSupportAttributes($block, $html);
+    }
+
+    private function renderTableOfContents(Block $block, array $options): string
+    {
+        if (trim($block->renderableHtml()) !== '' || ! isset($options['_outline_marker'])) {
+            return $this->renderStaticOrFallbackCoreBlock($block, '', $options);
+        }
+
+        $label = $block->attribute('ariaLabel');
+        $level = (int) $block->attribute('maxLevel', 6);
+
+        return '<nav'.$this->fallbackRootAttributes($block, [
+            'aria-label' => is_string($label) && trim($label) !== '' ? $label : 'Table of contents',
+            'data-sgb-outline' => $options['_outline_marker'],
+            'data-sgb-outline-level' => (string) ($level >= 1 && $level <= 6 ? $level : 6),
+            'data-sgb-outline-list' => $block->attribute('ordered') === false ? 'ul' : 'ol',
+        ]).'></nav>';
+    }
+
+    private function populateTablesOfContents(string $html, string $marker): string
+    {
+        if (! str_contains($html, $marker)) {
+            return $html;
+        }
+
+        $document = $this->loadFragment($html);
+        $wrapper = $document->getElementById('__statamic_gutenberg_fragment__');
+
+        if (! $wrapper) {
+            return $html;
+        }
+
+        $xpath = new DOMXPath($document);
+        $tables = $xpath->query('.//nav[@data-sgb-outline="'.$marker.'"]', $wrapper);
+
+        if (! $tables->length) {
+            return $html;
+        }
+
+        $maxLevel = max(array_map(fn (DOMElement $table) => (int) $table->getAttribute('data-sgb-outline-level'), iterator_to_array($tables)));
+        $ids = [];
+
+        foreach ($xpath->query('.//*[@id]', $wrapper) as $element) {
+            $ids[$element->getAttribute('id')] ??= $element;
+        }
+
+        $headings = [];
+        $headingClass = 'contains(concat(" ", normalize-space(@class), " "), " wp-block-heading ")';
+        $tags = array_map(fn ($level) => 'self::h'.$level, range(1, $maxLevel));
+
+        foreach ($xpath->query('.//*['.implode(' or ', $tags).']['.$headingClass.']', $wrapper) as $element) {
+            $text = trim($this->outlineHeadingText($element, $xpath));
+
+            if ($text === '') {
+                continue;
+            }
+
+            $id = $element->getAttribute('id');
+
+            if ($id === '' || ! $ids[$id]->isSameNode($element)) {
+                $base = Str::slug($text) ?: 'heading';
+                $id = $base;
+
+                for ($i = 2; isset($ids[$id]); $i++) {
+                    $id = $base.'-'.$i;
+                }
+
+                $element->setAttribute('id', $id);
+                $ids[$id] = $element;
+            }
+
+            $headings[] = ['level' => (int) substr($element->tagName, 1), 'text' => $text, 'id' => $id];
+        }
+
+        foreach ($tables as $table) {
+            $level = (int) $table->getAttribute('data-sgb-outline-level');
+            $tag = $table->getAttribute('data-sgb-outline-list') === 'ul' ? 'ul' : 'ol';
+            $items = array_values(array_filter($headings, fn (array $heading) => $heading['level'] <= $level));
+
+            if ($items === []) {
+                $table->remove();
+                continue;
+            }
+
+            $table->removeAttribute('data-sgb-outline');
+            $table->removeAttribute('data-sgb-outline-level');
+            $table->removeAttribute('data-sgb-outline-list');
+            $table->appendChild($this->outlineList($document, $tag, $items));
+        }
+
+        return $this->fragmentHtml($document, $wrapper);
+    }
+
+    private function outlineHeadingText(DOMElement $heading, DOMXPath $xpath): string
+    {
+        $parts = [];
+
+        foreach ($xpath->query('(.//text() | .//br)[not(ancestor::annotation or ancestor::sup[@data-fn])]', $heading) as $part) {
+            $parts[] = $part instanceof DOMElement ? ' ' : $part->textContent;
+        }
+
+        return implode('', $parts);
+    }
+
+    private function outlineList(DOMDocument $document, string $tag, array $headings, int &$index = 0, int $parentLevel = 0): DOMElement
+    {
+        $list = $document->createElement($tag);
+
+        while (isset($headings[$index]) && $headings[$index]['level'] > $parentLevel) {
+            ['level' => $level, 'text' => $text, 'id' => $id] = $headings[$index++];
+            $entry = $list->appendChild($document->createElement('li'));
+            $link = $entry->appendChild($document->createElement('a'));
+            $link->setAttribute('class', 'wp-block-table-of-contents__entry');
+            $link->setAttribute('href', '#'.rawurlencode($id));
+            $link->appendChild($document->createTextNode($text));
+
+            if (($headings[$index]['level'] ?? 0) > $level) {
+                $entry->appendChild($this->outlineList($document, $tag, $headings, $index, $level));
+            }
+        }
+
+        return $list;
     }
 
     private function renderImage(Block $block, array $options): string
@@ -2576,7 +2739,7 @@ class BlockRenderer
         }
 
         foreach ($wrapper->childNodes as $child) {
-            if (! $child instanceof DOMElement || ! in_array(strtolower($child->tagName), $allowedTags, true)) {
+            if (! $child instanceof DOMElement || ($allowedTags !== [] && ! in_array(strtolower($child->tagName), $allowedTags, true))) {
                 continue;
             }
 
@@ -2593,7 +2756,7 @@ class BlockRenderer
         $previous = libxml_use_internal_errors(true);
         $document = new DOMDocument('1.0', 'UTF-8');
         $document->loadHTML(
-            '<div id="__statamic_gutenberg_fragment__">'.$html.'</div>',
+            '<meta charset="utf-8"><div id="__statamic_gutenberg_fragment__">'.$html.'</div>',
             LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
         );
         libxml_clear_errors();

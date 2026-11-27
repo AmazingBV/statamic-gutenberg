@@ -187,6 +187,18 @@
     grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
 }
 
+.sgb-content .wp-block-table-of-contents :where(ol, ul) {
+    padding-inline-start: 1.5em;
+}
+
+.sgb-content .wp-block-table-of-contents ol {
+    list-style: decimal;
+}
+
+.sgb-content .wp-block-table-of-contents ul {
+    list-style: disc;
+}
+
 .sgb-content :where(.wp-block-heading) {
     font-weight: 700;
 }
